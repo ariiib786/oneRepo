@@ -1,0 +1,121 @@
+Your original code (what you posted)
+
+
+
+java
+
+
+package week_2_sun;
+
+interface A{
+	default void Mymethod() {
+		System.out.println("A");
+	}
+}
+
+interface B{
+	default void Mymethod() {
+		System.out.println("B");
+	}
+}
+
+class Caller implements A, B{
+
+}
+
+public class caller1 {
+	public static void main(String args[]) {
+		Caller c1 = new Caller();
+		c1.Mymethod();
+	}
+}
+
+
+
+Why this is wrong
+
+Caller implements both A and B. Both interfaces provide a default method with the exact same name — Mymethod() — but with different bodies (one prints "A", the other prints "B").
+
+Since Caller doesn't override Mymethod() itself, Java has two equally valid, conflicting versions it could inherit, and refuses to pick one automatically. This causes a compile-time error — the code won't even run, Eclipse will show a red underline on the class Caller implements A, B line, something like:
+
+error: class Caller inherits unrelated defaults for Mymethod() from types A and B
+
+This is called the diamond problem — two parent interfaces both bring the same method name down to one child class, and there's no single obviously-correct choice.
+
+
+
+
+
+Fix 1 — Override with your own new logic
+
+Here, Caller doesn't use A's or B's version at all — it defines its own behavior:
+
+java
+package week_2_sun;
+
+interface A {
+    default void Mymethod() {
+        System.out.println("A");
+    }
+}
+
+interface B {
+    default void Mymethod() {
+        System.out.println("B");
+    }
+}
+
+class Caller implements A, B {
+    @Override
+    public void Mymethod() {
+        System.out.println("Caller's own version");
+    }
+}
+
+public class caller1 {
+    public static void main(String args[]) {
+        Caller c1 = new Caller();
+        c1.Mymethod();  // prints: Caller's own version
+    }
+}
+
+
+
+
+
+Fix 2 — Override, but call one specific interface's version
+
+Here, Caller still overrides the method (required, to resolve the conflict), but instead of writing new logic, it explicitly delegates to A's version using InterfaceName.super.methodName():
+
+java
+package week_2_sun;
+
+interface A {
+    default void Mymethod() {
+        System.out.println("A");
+    }
+}
+
+interface B {
+    default void Mymethod() {
+        System.out.println("B");
+    }
+}
+
+class Caller implements A, B {
+    @Override
+    public void Mymethod() {
+        A.super.Mymethod();  // explicitly picks A's version
+    }
+}
+
+public class caller1 {
+    public static void main(String args[]) {
+        Caller c1 = new Caller();
+        c1.Mymethod();  // prints: A
+    }
+}
+
+If you wanted B's version instead, you'd just change that one line to B.super.Mymethod();, which would print "B" instead.
+
+Key takeaway: in both fixes, @Override is mandatory — Java simply won't let Caller inherit an ambiguous default method silently. You must write some version of Mymethod() directly inside Caller, whether that's brand-new logic (Fix 1) or a deliberate pick of one parent's version (Fix 2).
